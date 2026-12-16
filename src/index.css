@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --svk-bg: #020202;
+  --svk-surface: #0b0b0b;
+  --svk-surface-2: #141414;
+  --svk-text: #ffffff;
+  --svk-muted: #8a8a8a;
+  --svk-border: #1e1e1e;
+  --svk-accent: #00f6ac;
+  --svk-accent-2: #00d696;
+  --svk-accent-ink: #020202;
+  --svk-radius: 12px;
+  --svk-btn-radius: 8px;
+}
+
+@layer base {
+  html {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--svk-bg);
+    color: var(--svk-text);
+    scroll-behavior: smooth;
+  }
+
+  .font-editorial {
+    font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-editorial-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+@keyframes svkGridDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 72px 72px;
+  }
+}
+
+.bg-editorial-grid-animated {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 72px 72px;
+  animation: svkGridDrift 42s linear infinite;
+}
+
+@keyframes svkMarquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-svk-marquee {
+  animation: svkMarquee 46s linear infinite;
+}
+
+@keyframes svkFloat {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.01);
+  }
+}
+
+.animate-svk-float {
+  animation: svkFloat 9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .bg-editorial-grid-animated,
+  .animate-svk-marquee,
+  .animate-svk-float {
+    animation: none !important;
+  }
+}
