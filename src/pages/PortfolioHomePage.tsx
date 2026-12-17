@@ -367,7 +367,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                       onClick={() =>
                         document.getElementById('contact')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' })
                       }
-                      className="group inline-flex items-center gap-2 px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] bg-[var(--svk-accent)] text-[#020202] hover:bg-[var(--svk-accent-2)] hover:-translate-y-[3px] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_28px_rgba(0,246,172,0.38)] transition-all duration-200 cursor-pointer whitespace-nowrap"
+                      className="group inline-flex items-center gap-2 px-6 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] bg-[var(--svk-accent)] text-[#020202] hover:bg-[var(--svk-accent-2)] hover:-translate-y-[2px] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_28px_rgba(0,246,172,0.38)] transition-[transform,background-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer whitespace-nowrap"
                       style={{ borderRadius: 'var(--svk-btn-radius)' }}
                     >
                       <span>HIRE ME</span>
@@ -382,7 +382,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                       document.getElementById('work')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
                     }}
                     data-cursor="link"
-                    className="group inline-flex items-center gap-2 px-4 py-3 border border-[var(--svk-border)] hover:border-[var(--svk-accent)]/70 bg-transparent hover:bg-[var(--svk-accent)]/8 font-mono-tabular text-[11px] uppercase tracking-[0.16em] text-[#FFFFFF] hover:text-[var(--svk-accent)] transition-all duration-200 whitespace-nowrap"
+                    className="group inline-flex items-center gap-2 px-4 py-3 border border-[var(--svk-border)] hover:border-[var(--svk-accent)]/70 bg-transparent hover:bg-[var(--svk-accent)]/8 hover:scale-[1.02] active:scale-[0.98] font-mono-tabular text-[11px] uppercase tracking-[0.16em] text-[#FFFFFF] hover:text-[var(--svk-accent)] transition-[transform,background-color,border-color,color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap"
                     style={{ borderRadius: 'var(--svk-btn-radius)' }}
                   >
                     <span>SELECTED WORK</span>
@@ -464,7 +464,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#020202]/92 via-[#020202]/18 to-transparent shadow-[inset_0_0_48px_rgba(0,246,172,0.08)]" />
 
                         {/* Top-Right Location Badge Reacts on Hover */}
-                        <div className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#020202]/85 border border-[var(--svk-accent)]/40 group-hover:border-[var(--svk-accent)] group-hover:-translate-y-0.5 backdrop-blur-sm font-mono-tabular text-[9px] uppercase tracking-[0.16em] text-[#FFFFFF] transition-all duration-300">
+                        <div className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#020202]/85 border border-[var(--svk-accent)]/40 group-hover:border-[var(--svk-accent)] group-hover:-translate-y-0.5 backdrop-blur-sm font-mono-tabular text-[9px] uppercase tracking-[0.16em] text-[#FFFFFF] transition-[transform,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
                           <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--svk-accent)] animate-pulse" />
                           <span>KERALA, IN</span>
                         </div>
@@ -607,7 +607,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                         className="object-[50%_72%] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                       />
                     </motion.div>
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#020202]/85 to-transparent flex items-center justify-between translate-y-1 opacity-85 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-[#020202]/85 to-transparent flex items-center justify-between translate-y-1 opacity-85 group-hover:translate-y-0 group-hover:opacity-100 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
                       <span className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[var(--svk-accent)]">
                         {settings.heroHeading || 'SHAMIR VK'}
                       </span>
@@ -738,7 +738,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                       }
                     }}
                     data-cursor="button"
-                    className="group relative py-6 sm:py-9 px-3 sm:px-6 -mx-3 sm:-mx-6 hover:bg-[var(--svk-surface)] transition-all duration-300 cursor-pointer overflow-hidden"
+                    className="group relative py-6 sm:py-9 px-3 sm:px-6 -mx-3 sm:-mx-6 hover:bg-[var(--svk-surface)] transition-[background-color] duration-300 cursor-pointer overflow-hidden"
                   >
                     <div className="grid grid-cols-1 md:grid-cols-12 items-start md:items-center gap-4 md:gap-8">
                       {/* Number + Icon */}
@@ -804,7 +804,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                         {previewProject && previewProject.coverImage && (
                           <div
                             aria-hidden="true"
-                            className="w-16 h-11 overflow-hidden border border-[var(--svk-accent)]/50 bg-[#020202] opacity-0 scale-90 translate-x-2 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-x-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0"
+                            className="w-16 h-11 overflow-hidden border border-[var(--svk-accent)]/50 bg-[#020202] opacity-0 scale-90 translate-x-2 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-x-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0"
                             style={{ borderRadius: 'var(--svk-btn-radius)' }}
                           >
                             <ProjectVisual
@@ -957,7 +957,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                           />
                         </div>
 
-                        {/* Thin Precision Track + Animated Indicator Dot */}
+                        {/* Thin Precision Track + GPU-Composited Indicator Dot */}
                         <div className="relative h-[2px] w-full bg-[var(--svk-border)]">
                           <motion.div
                             initial={{ scaleX: reducedMotion ? skill.percentage / 100 : 0 }}
@@ -971,18 +971,20 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                             style={{ transformOrigin: 'left', backgroundColor: 'var(--svk-accent)' }}
                             className="h-full w-full"
                           />
-                          <motion.span
+                          <motion.div
                             aria-hidden="true"
-                            initial={{ left: reducedMotion ? `${skill.percentage}%` : '0%' }}
-                            whileInView={{ left: `${skill.percentage}%` }}
+                            initial={{ x: reducedMotion ? `${skill.percentage - 100}%` : '-100%' }}
+                            whileInView={{ x: `${skill.percentage - 100}%` }}
                             viewport={{ once: true, amount: 0.35 }}
                             transition={{
                               duration: 0.95,
                               delay: idx * 0.07,
                               ease: STUDIO_EASE,
                             }}
-                            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[var(--svk-accent)] shadow-[0_0_8px_rgba(0,246,172,0.75)]"
-                          />
+                            className="pointer-events-none absolute inset-0"
+                          >
+                            <span className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 w-2 h-2 rounded-full bg-[var(--svk-accent)] shadow-[0_0_8px_rgba(0,246,172,0.75)]" />
+                          </motion.div>
                         </div>
                       </motion.div>
                     ))}
@@ -1084,7 +1086,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                         delay: (rawIdx % 3) * (isMobile ? 0.04 : 0.09),
                         ease: STUDIO_EASE,
                       }}
-                      className="group h-full flex flex-col border border-[var(--svk-border)] bg-[var(--svk-surface)] overflow-hidden hover:-translate-y-1.5 hover:border-[var(--svk-accent)]/75 hover:shadow-[0_14px_34px_rgba(0,246,172,0.1)] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      className="group h-full flex flex-col border border-[var(--svk-border)] bg-[var(--svk-surface)] overflow-hidden hover:-translate-y-1 hover:scale-[1.015] hover:border-[var(--svk-accent)]/75 hover:shadow-[0_14px_34px_rgba(0,246,172,0.1)] transition-[transform,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style={{ borderRadius: 'var(--svk-radius)' }}
                     >
                       <div className="relative w-full aspect-[16/10] overflow-hidden bg-[var(--svk-bg)]">
@@ -1101,7 +1103,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                                 title={project.title}
                                 subtitle={project.tool}
                                 priority={rawIdx < 3}
-                                className="object-contain p-2 bg-[var(--svk-bg)] group-hover:scale-[1.05] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                                className="object-contain p-2 bg-[var(--svk-bg)] group-hover:scale-[1.04] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                               />
                               {/* Smooth Studio Hover Caption */}
                               <div className="pointer-events-none hidden md:flex absolute inset-0 bg-gradient-to-t from-[#020202]/88 via-[#020202]/22 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex-col justify-end p-4">
@@ -1126,7 +1128,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                           data-cursor="button"
                           onClick={() => setLightboxProject(project)}
                           aria-label={`Quick preview ${project.title}`}
-                          className="absolute top-2.5 right-2.5 z-20 w-8 h-8 inline-flex items-center justify-center bg-[#020202]/85 backdrop-blur-sm text-[#FFFFFF] border border-[#1E1E1E] hover:border-[var(--svk-accent)] hover:text-[var(--svk-accent)] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all duration-200 cursor-pointer"
+                          className="absolute top-2.5 right-2.5 z-20 w-8 h-8 inline-flex items-center justify-center bg-[#020202]/85 backdrop-blur-sm text-[#FFFFFF] border border-[#1E1E1E] hover:border-[var(--svk-accent)] hover:text-[var(--svk-accent)] hover:scale-[1.06] active:scale-[0.94] opacity-0 group-hover:opacity-100 focus:opacity-100 transition-[transform,opacity,border-color,color] duration-200 cursor-pointer"
                           style={{ borderRadius: 'var(--svk-btn-radius)' }}
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -1227,7 +1229,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                     type="button"
                     data-cursor="button"
                     onClick={() => nameInputRef.current?.focus()}
-                    className="group inline-flex items-center gap-2.5 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_24px_rgba(0,246,172,0.3)] transition-all cursor-pointer"
+                    className="group inline-flex items-center gap-2.5 px-6 py-3.5 text-xs font-semibold uppercase tracking-[0.16em] bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_24px_rgba(0,246,172,0.3)] transition-[transform,background-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
                     style={{ borderRadius: 'var(--svk-btn-radius)' }}
                   >
                     <span>LET&apos;S WORK</span>
@@ -1326,7 +1328,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                     <div>
                       <label
                         htmlFor="contact-name"
-                        className={`block text-xs font-medium mb-2 transition-all duration-200 ${
+                        className={`block text-xs font-medium mb-2 transition-[color,transform] duration-200 ${
                           focusedField === 'name'
                             ? 'text-[var(--svk-accent)] -translate-y-0.5'
                             : 'text-[var(--svk-muted)]'
@@ -1345,7 +1347,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                         onBlur={() => setFocusedField(null)}
                         onChange={(e) => setContactName(e.target.value)}
                         placeholder="Alex Mercer"
-                        className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-all duration-200"
+                        className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-[border-color,box-shadow] duration-200"
                         style={{ borderRadius: 'var(--svk-btn-radius)' }}
                       />
                     </div>
@@ -1353,7 +1355,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                     <div>
                       <label
                         htmlFor="contact-email"
-                        className={`block text-xs font-medium mb-2 transition-all duration-200 ${
+                        className={`block text-xs font-medium mb-2 transition-[color,transform] duration-200 ${
                           focusedField === 'email'
                             ? 'text-[var(--svk-accent)] -translate-y-0.5'
                             : 'text-[var(--svk-muted)]'
@@ -1371,7 +1373,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                         onBlur={() => setFocusedField(null)}
                         onChange={(e) => setContactEmail(e.target.value)}
                         placeholder="alex@studio.com"
-                        className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-all duration-200"
+                        className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-[border-color,box-shadow] duration-200"
                         style={{ borderRadius: 'var(--svk-btn-radius)' }}
                       />
                     </div>
@@ -1380,7 +1382,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                   <div>
                     <label
                       htmlFor="contact-subject"
-                      className={`block text-xs font-medium mb-2 transition-all duration-200 ${
+                      className={`block text-xs font-medium mb-2 transition-[color,transform] duration-200 ${
                         focusedField === 'subject'
                           ? 'text-[var(--svk-accent)] -translate-y-0.5'
                           : 'text-[var(--svk-muted)]'
@@ -1398,7 +1400,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                       onBlur={() => setFocusedField(null)}
                       onChange={(e) => setContactSubject(e.target.value)}
                       placeholder="Brand identity & packaging inquiry"
-                      className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-all duration-200"
+                      className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-[border-color,box-shadow] duration-200"
                       style={{ borderRadius: 'var(--svk-btn-radius)' }}
                     />
                   </div>
@@ -1406,7 +1408,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                   <div>
                     <label
                       htmlFor="contact-message"
-                      className={`block text-xs font-medium mb-2 transition-all duration-200 ${
+                      className={`block text-xs font-medium mb-2 transition-[color,transform] duration-200 ${
                         focusedField === 'message'
                           ? 'text-[var(--svk-accent)] -translate-y-0.5'
                           : 'text-[var(--svk-muted)]'
@@ -1425,7 +1427,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                       onBlur={() => setFocusedField(null)}
                       onChange={(e) => setContactMessage(e.target.value)}
                       placeholder="Tell me about your timeline, goals, and deliverables..."
-                      className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-all duration-200 resize-y"
+                      className="w-full px-4 py-3 text-sm bg-[var(--svk-bg)] border border-[var(--svk-border)] text-[var(--svk-text)] placeholder:text-[var(--svk-muted)]/60 focus:outline-none focus:border-[var(--svk-accent)] focus:shadow-[0_0_16px_rgba(0,246,172,0.14)] transition-[border-color,box-shadow] duration-200 resize-y"
                       style={{ borderRadius: 'var(--svk-btn-radius)' }}
                     />
                   </div>
@@ -1461,7 +1463,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                       type="submit"
                       data-cursor="button"
                       disabled={submittingContact}
-                      className="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:-translate-y-[3px] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_28px_rgba(0,246,172,0.34)] disabled:opacity-60 transition-all duration-200 cursor-pointer"
+                      className="group inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:-translate-y-[2px] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_28px_rgba(0,246,172,0.34)] disabled:opacity-60 transition-[transform,background-color,box-shadow,opacity] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
                       style={{ borderRadius: 'var(--svk-btn-radius)' }}
                     >
                       <AnimatePresence mode="wait" initial={false}>
@@ -1584,7 +1586,7 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
                   to={`/work/${lightboxProject.slug}`}
                   data-cursor="project"
                   onClick={() => setLightboxProject(null)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_24px_rgba(0,246,172,0.3)] transition-all shrink-0 whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_24px_rgba(0,246,172,0.3)] transition-[transform,background-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 whitespace-nowrap"
                   style={{ borderRadius: 'var(--svk-btn-radius)' }}
                 >
                   <span>Open Full Case Study</span>

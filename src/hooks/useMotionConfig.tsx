@@ -3,35 +3,64 @@ import { motion, useInView, useMotionValue, useScroll, useSpring, useTransform }
 
 export const STUDIO_EASE = [0.22, 1, 0.36, 1] as const;
 
-export function useMotionCapabilities() {
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const [isFinePointer, setIsFinePointer] = useState(false);
+interface MotionCapabilities {
+  reducedMotion: boolean;
+  isMobile: boolean;
+  isFinePointer: boolean;
+}
+
+let cachedCaps: MotionCapabilities = {
+  reducedMotion: false,
+  isMobile: false,
+  isFinePointer: false,
+};
+const listeners = new Set<() => void>();
+let mediaBound = false;
+
+function readMediaCapabilities(): MotionCapabilities {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return cachedCaps;
+  }
+  return {
+    reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    isMobile: window.matchMedia('(max-width: 767px)').matches,
+    isFinePointer: window.matchMedia('(pointer: fine) and (hover: hover)').matches,
+  };
+}
+
+function ensureMediaListeners() {
+  if (mediaBound || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+  mediaBound = true;
+  cachedCaps = readMediaCapabilities();
+
+  const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mqMobile = window.matchMedia('(max-width: 767px)');
+  const mqFine = window.matchMedia('(pointer: fine) and (hover: hover)');
+
+  const notify = () => {
+    cachedCaps = readMediaCapabilities();
+    listeners.forEach((fn) => fn());
+  };
+
+  mqReduced.addEventListener?.('change', notify);
+  mqMobile.addEventListener?.('change', notify);
+  mqFine.addEventListener?.('change', notify);
+}
+
+export function useMotionCapabilities(): MotionCapabilities {
+  const [caps, setCaps] = useState<MotionCapabilities>(() => readMediaCapabilities());
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const mqMobile = window.matchMedia('(max-width: 767px)');
-    const mqFine = window.matchMedia('(pointer: fine) and (hover: hover)');
-
-    const update = () => {
-      setReducedMotion(mqReduced.matches);
-      setIsMobile(mqMobile.matches);
-      setIsFinePointer(mqFine.matches);
-    };
-    update();
-
-    mqReduced.addEventListener?.('change', update);
-    mqMobile.addEventListener?.('change', update);
-    mqFine.addEventListener?.('change', update);
+    ensureMediaListeners();
+    setCaps(cachedCaps);
+    const onUpdate = () => setCaps(cachedCaps);
+    listeners.add(onUpdate);
     return () => {
-      mqReduced.removeEventListener?.('change', update);
-      mqMobile.removeEventListener?.('change', update);
-      mqFine.removeEventListener?.('change', update);
+      listeners.delete(onUpdate);
     };
   }, []);
 
-  return { reducedMotion, isMobile, isFinePointer };
+  return caps;
 }
 
 /**
@@ -436,8 +465,12 @@ export function RevealBlock({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: isMobile ? Math.min(16, distance) : distance }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{
+        opacity: 0,
+        y: isMobile ? Math.min(16, distance) : distance,
+        scale: isMobile ? 0.99 : 0.98,
+      }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 'some' }}
       transition={{
         duration: isMobile ? 0.45 : 0.72,
@@ -682,12 +715,14 @@ export function ClipRevealHeading({
       initial={{
         opacity: 0,
         clipPath: initialClip,
-        y: isMobile ? 12 : 18,
+        y: isMobile ? 12 : 22,
+        filter: isMobile ? 'blur(0px)' : 'blur(6px)',
       }}
       whileInView={{
         opacity: 1,
         clipPath: 'inset(0% 0% 0% 0%)',
         y: 0,
+        filter: 'blur(0px)',
       }}
       viewport={{ once: true, amount: 'some' }}
       transition={{

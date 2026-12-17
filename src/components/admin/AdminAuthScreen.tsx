@@ -19,11 +19,18 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [succeeded, setSucceeded] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting || succeeded) return;
     setError(null);
+
+    if (!password.trim()) {
+      setError('Enter admin password.');
+      return;
+    }
 
     if (!initialized && password.length < 8) {
       setError('Password must be at least 8 characters');
@@ -32,24 +39,49 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
 
     setSubmitting(true);
     try {
-      const endpoint = initialized ? '/api/auth/login' : '/api/auth/setup';
+      const endpoint = initialized ? '/api/admin/login' : '/api/auth/setup';
       const res = await fetch(endpoint, {
         method: 'POST',
         credentials: 'include',
         headers: {
+          Accept: 'application/json',
           'Content-Type': 'application/json',
           'X-Requested-With': 'XMLHttpRequest',
         },
         body: JSON.stringify({ password }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || (initialized ? 'Incorrect admin password' : 'Unable to save password'));
-      } else {
-        onAuthenticated(data.token, data.user);
+
+      const isJson = (res.headers.get('content-type') || '').includes('application/json');
+      if (!isJson) {
+        setError('Unable to connect to the server. Please try again.');
+        return;
       }
+
+      const data = (await res.json()) as {
+        success?: boolean;
+        token?: string;
+        user?: AuthUser;
+        message?: string;
+        error?: string;
+      };
+
+      if (!res.ok || !data.token || !data.user) {
+        if (res.status === 401) {
+          setError(data.message || data.error || 'Invalid admin password.');
+        } else {
+          setError(
+            data.message ||
+              data.error ||
+              (initialized ? 'Invalid admin password.' : 'Unable to save password.'),
+          );
+        }
+        return;
+      }
+
+      setSucceeded(true);
+      onAuthenticated(data.token, data.user);
     } catch {
-      setError('Unable to reach server. Please try again.');
+      setError('Unable to connect to the server. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -92,12 +124,13 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
               type={showPassword ? 'text' : 'password'}
               required
               autoFocus
+              disabled={submitting || succeeded}
               autoComplete={initialized ? 'current-password' : 'new-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter Admin Password"
               aria-label="Enter Admin Password"
-              className="w-full px-4 py-3.5 pr-12 text-sm bg-[#020202] border border-[#1E1E1E] text-[#FFFFFF] placeholder:text-[#8A8A8A]/70 focus:outline-none focus:border-[#00F6AC] transition-colors rounded"
+              className="w-full px-4 py-3.5 pr-12 text-sm bg-[#020202] border border-[#1E1E1E] text-[#FFFFFF] placeholder:text-[#8A8A8A]/70 focus:outline-none focus:border-[#00F6AC] disabled:opacity-60 transition-colors rounded"
             />
             <button
               type="button"
@@ -111,10 +144,16 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || succeeded}
             className="w-full py-3.5 px-5 text-xs font-semibold tracking-[0.2em] uppercase bg-[#00F6AC] text-[#020202] hover:bg-[#00D696] disabled:opacity-60 transition-colors cursor-pointer rounded"
           >
-            {submitting ? 'VERIFYING...' : initialized ? 'LOGIN' : 'SET PASSWORD & LOGIN'}
+            {succeeded
+              ? 'SUCCESS — OPENING...'
+              : submitting
+                ? 'VERIFYING...'
+                : initialized
+                  ? 'LOGIN'
+                  : 'SET PASSWORD & LOGIN'}
           </button>
         </form>
       </motion.div>

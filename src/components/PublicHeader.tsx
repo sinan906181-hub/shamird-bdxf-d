@@ -53,14 +53,17 @@ export function PublicHeader({
     }
 
     const sectionIds = navItems.map((i) => i.sectionId);
+    let rafId = 0;
 
     const updateActiveOnScroll = () => {
+      rafId = 0;
       const scrollTop = window.scrollY;
       const viewportHeight = window.innerHeight;
       const docHeight = document.documentElement.scrollHeight;
 
       if (scrollTop + viewportHeight >= docHeight - 80 && sectionIds.length > 0) {
-        setActiveSection(sectionIds[sectionIds.length - 1]);
+        const last = sectionIds[sectionIds.length - 1];
+        setActiveSection((prev) => (prev === last ? prev : last));
         return;
       }
 
@@ -75,15 +78,21 @@ export function PublicHeader({
         }
       }
 
-      setActiveSection(current);
+      setActiveSection((prev) => (prev === current ? prev : current));
+    };
+
+    const onScrollOrResize = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(updateActiveOnScroll);
     };
 
     updateActiveOnScroll();
-    window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
-    window.addEventListener('resize', updateActiveOnScroll, { passive: true });
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
     return () => {
-      window.removeEventListener('scroll', updateActiveOnScroll);
-      window.removeEventListener('resize', updateActiveOnScroll);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
     };
   }, [location.pathname, navItems]);
 
@@ -107,17 +116,13 @@ export function PublicHeader({
       initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
       animate={introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: -8 }}
       transition={{ duration: reducedMotion ? 0.2 : 0.5, delay: baseDelay, ease: STUDIO_EASE }}
-      className={`sticky top-0 z-40 border-b transition-all duration-300 ${
+      className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 ${
         scrolled
           ? 'border-[var(--svk-border)] bg-[var(--svk-bg)]/94 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
           : 'border-[var(--svk-border)]/80 bg-[var(--svk-bg)]/80 backdrop-blur-md'
       }`}
     >
-      <div
-        className={`max-w-[1200px] mx-auto px-5 sm:px-8 flex items-center justify-between gap-8 transition-[height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          scrolled ? 'h-14 sm:h-[60px]' : 'h-16 sm:h-[72px]'
-        }`}
-      >
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-8">
         {/* Zone 1: Studio Wordmark */}
         <motion.a
           href="/#home"
@@ -180,7 +185,7 @@ export function PublicHeader({
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[var(--svk-accent)]/60 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    className="pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] bg-[var(--svk-accent)]/60 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]"
                   />
                 )}
               </motion.a>
@@ -200,7 +205,7 @@ export function PublicHeader({
               type="button"
               onClick={() => handleNavClick('contact')}
               data-cursor="button"
-              className="group inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:-translate-y-[2px] shadow-[0_0_16px_rgba(0,246,172,0.16)] hover:shadow-[0_0_24px_rgba(0,246,172,0.32)] transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--svk-accent)]"
+              className="group inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:scale-[1.02] hover:-translate-y-[2px] active:scale-[0.98] shadow-[0_0_16px_rgba(0,246,172,0.16)] hover:shadow-[0_0_24px_rgba(0,246,172,0.32)] transition-[transform,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--svk-accent)]"
               style={{ borderRadius: 'var(--svk-btn-radius)' }}
             >
               <span>Let&apos;s Work</span>

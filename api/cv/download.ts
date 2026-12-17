@@ -1,24 +1,19 @@
-import { buildDefaultCvPdfString } from '../../server/cvGenerator.ts';
+import {
+  getCvBufferFromState,
+  type VercelReq,
+  type VercelRes,
+} from '../../server/serverlessStore.ts';
 
-interface VercelRequestLike {
-  method?: string;
-}
-
-interface VercelResponseLike {
-  setHeader: (name: string, value: string) => void;
-  status: (code: number) => VercelResponseLike;
-  send: (body: string) => void;
-}
-
-export default function handler(req: VercelRequestLike, res: VercelResponseLike): void {
+export default function handler(req: VercelReq, res: VercelRes): void {
   if (req.method && req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD');
     res.status(405).send('Method not allowed');
     return;
   }
-  const pdf = buildDefaultCvPdfString();
+  const { buffer, filename } = getCvBufferFromState();
+  const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_') || 'Shamir_VK_CV.pdf';
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', 'attachment; filename="Shamir_VK_CV.pdf"');
-  res.setHeader('Cache-Control', 'public, s-maxage=3600');
-  res.status(200).send(pdf);
+  res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).send(buffer);
 }

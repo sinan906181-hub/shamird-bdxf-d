@@ -172,7 +172,7 @@ export function ProjectDetailPage({ data }: { data: PublicPortfolioData }) {
               <Link
                 to="/"
                 data-cursor="link"
-                className="inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] shadow-[0_0_18px_rgba(0,246,172,0.18)] transition-all"
+                className="inline-flex items-center gap-2 px-5 py-3 text-xs font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_18px_rgba(0,246,172,0.18)] transition-[transform,background-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
                 style={{ borderRadius: 'var(--svk-btn-radius)' }}
               >
                 <ArrowLeft className="w-4 h-4" />
@@ -251,7 +251,7 @@ export function ProjectDetailPage({ data }: { data: PublicPortfolioData }) {
                         target="_blank"
                         rel="noopener noreferrer"
                         data-cursor="link"
-                        className="mt-2 inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-xs font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_24px_rgba(0,246,172,0.3)] transition-all"
+                        className="mt-2 inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-xs font-semibold bg-[var(--svk-accent)] text-[var(--svk-accent-ink)] hover:bg-[var(--svk-accent-2)] hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_18px_rgba(0,246,172,0.18)] hover:shadow-[0_0_24px_rgba(0,246,172,0.3)] transition-[transform,background-color,box-shadow] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)]"
                         style={{ borderRadius: 'var(--svk-btn-radius)' }}
                       >
                         <span>Visit Live Project</span>

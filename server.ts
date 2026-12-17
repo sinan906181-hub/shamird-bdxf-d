@@ -328,7 +328,7 @@ app.post('/api/contact', contactLimiter, async (req, res) => {
 
 // ==================== AUTHENTICATION API ====================
 
-app.get('/api/auth/status', (req, res) => {
+function handleAuthStatus(req: express.Request, res: express.Response): void {
   const initialized = isAdminInitialized();
   const { session } = extractSessionFromRequest(req);
   if (!session) {
@@ -345,20 +345,25 @@ app.get('/api/auth/status', (req, res) => {
       timeoutMinutes: session.timeoutMinutes,
     },
   });
-});
+}
 
-app.post('/api/auth/setup', loginLimiter, (req, res) => {
-  if (!verifyCsrfForMutation(req)) {
-    res.status(403).json({ error: 'Forbidden request origin' });
+function handleAuthSetup(req: express.Request, res: express.Response): void {
+  if (!verifyCsrfForMutation(req, true)) {
+    res.status(403).json({ success: false, message: 'Forbidden request origin', error: 'Forbidden request origin' });
     return;
   }
   if (isAdminInitialized()) {
-    res.status(409).json({ error: 'Admin account is already initialized. Please sign in.' });
+    res.status(409).json({
+      success: false,
+      message: 'Admin account is already initialized. Please sign in.',
+      error: 'Admin account is already initialized. Please sign in.',
+    });
     return;
   }
   const parsed = setupSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid setup fields' });
+    const msg = parsed.error.issues[0]?.message || 'Invalid setup fields';
+    res.status(400).json({ success: false, message: msg, error: msg });
     return;
   }
 
@@ -384,6 +389,7 @@ app.post('/api/auth/setup', loginLimiter, (req, res) => {
     setSessionCookie(res, token, true, isRequestHttps(req));
 
     res.status(201).json({
+      success: true,
       token,
       user: {
         email: admin.email,
@@ -394,31 +400,51 @@ app.post('/api/auth/setup', loginLimiter, (req, res) => {
     });
   } catch (err) {
     if (err instanceof Error && err.message === 'ALREADY_INITIALIZED') {
-      res.status(409).json({ error: 'Admin account already initialized.' });
+      res.status(409).json({
+        success: false,
+        message: 'Admin account already initialized.',
+        error: 'Admin account already initialized.',
+      });
       return;
     }
-    res.status(500).json({ error: 'Failed to create admin account.' });
+    res.status(500).json({
+      success: false,
+      message: 'Failed to create admin account.',
+      error: 'Failed to create admin account.',
+    });
   }
-});
+}
 
-app.post('/api/auth/login', loginLimiter, (req, res) => {
-  if (!verifyCsrfForMutation(req)) {
-    res.status(403).json({ error: 'Forbidden request origin' });
+function handleAuthLogin(req: express.Request, res: express.Response): void {
+  if (!verifyCsrfForMutation(req, true)) {
+    res.status(403).json({ success: false, message: 'Forbidden request origin', error: 'Forbidden request origin' });
     return;
   }
   if (!isAdminInitialized()) {
-    res.status(400).json({ error: 'Admin password is not configured yet.' });
+    res.status(400).json({
+      success: false,
+      message: 'Admin password is not configured yet.',
+      error: 'Admin password is not configured yet.',
+    });
     return;
   }
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Enter admin password.' });
+    res.status(400).json({
+      success: false,
+      message: 'Enter admin password.',
+      error: 'Enter admin password.',
+    });
     return;
   }
 
   const admin = authenticateAdminByPassword(parsed.data.password);
   if (!admin) {
-    res.status(401).json({ error: 'Incorrect admin password' });
+    res.status(401).json({
+      success: false,
+      message: 'Invalid admin password.',
+      error: 'Invalid admin password.',
+    });
     return;
   }
 
@@ -441,6 +467,7 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
   setSessionCookie(res, token, true, isRequestHttps(req));
 
   res.json({
+    success: true,
     token,
     user: {
       email: admin.email,
@@ -449,9 +476,9 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
       timeoutMinutes: admin.timeoutMinutes,
     },
   });
-});
+}
 
-app.post('/api/auth/logout', (req, res) => {
+function handleAuthLogout(req: express.Request, res: express.Response): void {
   if (!verifyCsrfForMutation(req)) {
     res.status(403).json({ error: 'Forbidden request origin' });
     return;
@@ -461,10 +488,25 @@ app.post('/api/auth/logout', (req, res) => {
     revokeSession(session.jti);
   }
   clearSessionCookie(res, isRequestHttps(req));
-  res.json({ ok: true });
-});
+  res.json({ success: true, ok: true });
+}
+
+app.get('/api/auth/status', handleAuthStatus);
+app.get('/api/admin/status', handleAuthStatus);
+
+app.post('/api/auth/setup', loginLimiter, handleAuthSetup);
+app.post('/api/admin/setup', loginLimiter, handleAuthSetup);
+
+app.post('/api/auth/login', loginLimiter, handleAuthLogin);
+app.post('/api/admin/login', loginLimiter, handleAuthLogin);
+
+app.post('/api/auth/logout', handleAuthLogout);
+app.post('/api/admin/logout', handleAuthLogout);
 
 app.post('/api/auth/ping', requireAdmin, (_req, res) => {
+  res.json({ ok: true });
+});
+app.post('/api/admin/ping', requireAdmin, (_req, res) => {
   res.json({ ok: true });
 });
 

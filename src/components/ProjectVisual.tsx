@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { isSafeDisplayUrl } from '../utils/appearance';
 
@@ -105,6 +105,21 @@ function isVideoAssetUrl(url: string): boolean {
 
 export function ProjectVisual({ src, alt, title, subtitle, className = '', priority = false }: ProjectVisualProps) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(priority);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    setFailed(false);
+    if (priority) {
+      setLoaded(true);
+      return;
+    }
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src, priority]);
 
   if (src === 'svg:memento') {
     return (
@@ -148,12 +163,17 @@ export function ProjectVisual({ src, alt, title, subtitle, className = '', prior
 
   return (
     <img
+      ref={imgRef}
       src={src}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
       referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={`w-full h-full ${fitClass} ${className}`}
+      className={`w-full h-full ${fitClass} ${className} transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        loaded ? 'opacity-100' : 'opacity-0'
+      }`}
     />
   );
 }

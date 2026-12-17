@@ -4,6 +4,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/auth/(.*)",
+      "destination": "/api/auth?__route=$1"
+    },
+    {
+      "source": "/api/admin/(.*)",
+      "destination": "/api/admin?__route=$1"
+    },
+    {
       "source": "/((?!api/|assets/|uploads/|favicon\\.ico|favicon\\.svg).*)",
       "destination": "/index.html"
     }

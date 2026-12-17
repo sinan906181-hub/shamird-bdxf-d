@@ -127,33 +127,55 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
   );
 
   const loadBootstrap = useCallback(async () => {
-    const res = await authFetch('/api/admin/bootstrap');
-    if (res.ok) {
-      const data = (await res.json()) as AdminBootstrapData;
-      setBootstrap(data);
+    try {
+      const res = await authFetch('/api/admin/bootstrap', {
+        headers: { Accept: 'application/json' },
+      });
+      const isJson = (res.headers.get('content-type') || '').includes('application/json');
+      if (res.ok && isJson) {
+        const data = (await res.json()) as AdminBootstrapData;
+        setBootstrap(data);
+      } else if (res.status !== 401) {
+        setSessionMessage('Unable to connect to the server. Please try again.');
+      }
+    } catch {
+      setSessionMessage('Unable to connect to the server. Please try again.');
     }
   }, [authFetch]);
 
   useEffect(() => {
-    fetch('/api/auth/status', { credentials: 'include', headers: { Accept: 'application/json' } })
-      .then((r) => {
+    let active = true;
+    fetch('/api/admin/status', {
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (r) => {
         const isJson = (r.headers.get('content-type') || '').includes('application/json');
         if (!r.ok || !isJson) return null;
-        return r.json();
+        return (await r.json()) as { initialized?: boolean; authenticated?: boolean } | null;
       })
       .then((data) => {
+        if (!active) return;
         if (!data) {
           setAuthenticated(false);
-          setSessionMessage('Admin backend API is not available on static hosting.');
+          setSessionMessage('Unable to connect to the server. Please try again.');
           return;
         }
         setInitialized(Boolean(data.initialized));
         setAuthenticated(Boolean(data.authenticated));
       })
       .catch(() => {
+        if (!active) return;
         setAuthenticated(false);
+        setSessionMessage('Unable to connect to the server. Please try again.');
       })
-      .finally(() => setAuthChecking(false));
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -165,7 +187,7 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
   const handleLogout = useCallback(
     async (reason?: string) => {
       try {
-        await authFetch('/api/auth/logout', { method: 'POST' });
+        await authFetch('/api/admin/logout', { method: 'POST' });
       } catch {
         // Ignore logout network issues
       }
@@ -173,8 +195,11 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
       setSessionToken(null);
       setBootstrap(null);
       setSessionMessage(reason || null);
+      if (location.pathname !== '/admin') {
+        navigate('/admin', { replace: true });
+      }
     },
-    [authFetch],
+    [authFetch, location.pathname, navigate],
   );
 
   // Idle session timeout enforcement

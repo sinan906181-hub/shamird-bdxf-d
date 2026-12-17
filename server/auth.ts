@@ -3,9 +3,21 @@ import type { NextFunction, Request, Response } from 'express';
 import { db } from './db.ts';
 
 const FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
+
+export function getConfiguredAdminPassword(): string {
+  return process.env.ADMIN_PASSWORD?.trim() || process.env.ADMIN_PASSCODE?.trim() || '';
+}
+
 function getSessionSecret(): string {
   const envSecret = process.env.SESSION_SECRET?.trim();
-  return envSecret && envSecret.length >= 16 ? envSecret : FALLBACK_SECRET;
+  if (envSecret && envSecret.length >= 16) return envSecret;
+
+  const envPass = getConfiguredAdminPassword();
+  if (envPass) {
+    const scope = process.env.VERCEL_PROJECT_ID || process.env.VERCEL_URL || 'svk-portfolio-session';
+    return crypto.createHmac('sha256', envPass).update(scope).digest('hex');
+  }
+  return FALLBACK_SECRET;
 }
 
 export const SESSION_COOKIE_NAME = 'svk_admin_session';
@@ -93,8 +105,7 @@ export function revokeSession(jti: string): void {
 }
 
 export function isAdminInitialized(): boolean {
-  const envPasscode = process.env.ADMIN_PASSCODE?.trim();
-  if (envPasscode && envPasscode.length > 0) return true;
+  if (getConfiguredAdminPassword().length > 0) return true;
   const row = db.prepare('SELECT id FROM admin_users LIMIT 1').get();
   return Boolean(row);
 }
@@ -106,7 +117,7 @@ export function createInitialAdmin(params: {
   password: string;
 }): { id: string; email: string; username: string; displayName: string; timeoutMinutes: number } {
   const existing = db.prepare('SELECT id FROM admin_users LIMIT 1').get();
-  if (existing || (process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0)) {
+  if (existing || getConfiguredAdminPassword().length > 0) {
     throw new Error('ALREADY_INITIALIZED');
   }
   const now = new Date().toISOString();
@@ -136,10 +147,10 @@ export function authenticateAdminByPassword(password: string): {
   displayName: string;
   timeoutMinutes: number;
 } | null {
-  const envPasscode = process.env.ADMIN_PASSCODE?.trim();
+  const envPasscode = getConfiguredAdminPassword();
   const envEmail = (process.env.ADMIN_EMAIL?.trim() || 'shamirkarulai177@gmail.com').toLowerCase();
 
-  if (envPasscode && envPasscode.length > 0) {
+  if (envPasscode.length > 0) {
     const a = Buffer.from(password, 'utf8');
     const b = Buffer.from(envPasscode, 'utf8');
     if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
@@ -232,25 +243,34 @@ export interface AuthedRequest extends Request {
   adminSession?: SessionPayload;
 }
 
-export function verifyCsrfForMutation(req: Request): boolean {
+export function verifyCsrfForMutation(req: Request, allowJsonWithoutCustomHeader = false): boolean {
   const method = req.method.toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
 
-  // Require custom header on state-changing requests
-  const requestedWith = req.headers['x-requested-with'];
-  if (requestedWith !== 'XMLHttpRequest') return false;
-
   const origin = req.headers.origin;
   const host = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+  let originMatchesHost = false;
   if (origin && host) {
     try {
       const originHost = new URL(origin).host;
       if (originHost !== host) return false;
+      originMatchesHost = true;
     } catch {
       return false;
     }
   }
-  return true;
+
+  const requestedWith = req.headers['x-requested-with'];
+  if (requestedWith === 'XMLHttpRequest' || originMatchesHost) {
+    return true;
+  }
+
+  if (allowJsonWithoutCustomHeader) {
+    const contentType = req.headers['content-type'] || '';
+    if (contentType.includes('application/json')) return true;
+  }
+
+  return false;
 }
 
 export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {

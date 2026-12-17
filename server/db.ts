@@ -1672,7 +1672,10 @@ export function getAdminAccountInfo(): AdminAccountInfo {
   const row = db.prepare('SELECT email, username, display_name, session_timeout_minutes FROM admin_users LIMIT 1').get() as
     | Record<string, unknown>
     | undefined;
-  const envPasscodeActive = Boolean(process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0);
+  const envPasscodeActive = Boolean(
+    (process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length > 0) ||
+      (process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0),
+  );
   if (!row) {
     return {
       email: process.env.ADMIN_EMAIL || 'shamirkarulai177@gmail.com',
