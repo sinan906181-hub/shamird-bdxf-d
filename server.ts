@@ -9,12 +9,15 @@ import { createServer as createViteServer } from 'vite';
 import {
   type AuthedRequest,
   authenticateAdminByPassword,
+  checkAuthRateLimit,
+  clearAuthFailures,
   clearSessionCookie,
   createInitialAdmin,
   createRateLimiter,
   extractSessionFromRequest,
   hashPassword,
   isAdminInitialized,
+  recordAuthFailure,
   registerSessionActivity,
   requireAdmin,
   revokeSession,
@@ -84,7 +87,6 @@ const uploadMemory = multer({
   limits: { fileSize: 30 * 1024 * 1024 }, // 30MB max upload (supports MP4/WebM & images)
 });
 
-const loginLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10, keyPrefix: 'login' });
 const contactLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 6, keyPrefix: 'contact' });
 const viewLimiter = createRateLimiter({ windowMs: 60 * 1000, max: 30, keyPrefix: 'view' });
 
@@ -352,7 +354,18 @@ function handleAuthSetup(req: express.Request, res: express.Response): void {
     res.status(403).json({ success: false, message: 'Forbidden request origin', error: 'Forbidden request origin' });
     return;
   }
+  const setupRate = checkAuthRateLimit(req, 'setup');
+  if (!setupRate.allowed) {
+    res.setHeader('Retry-After', String(setupRate.retryAfterSec));
+    res.status(429).json({
+      success: false,
+      message: 'Too many attempts. Please wait a moment and try again.',
+      error: 'Too many attempts. Please wait a moment and try again.',
+    });
+    return;
+  }
   if (isAdminInitialized()) {
+    recordAuthFailure(req, 'setup');
     res.status(409).json({
       success: false,
       message: 'Admin account is already initialized. Please sign in.',
@@ -371,6 +384,8 @@ function handleAuthSetup(req: express.Request, res: express.Response): void {
     const admin = createInitialAdmin({
       password: parsed.data.password,
     });
+    clearAuthFailures(req, 'setup');
+    clearAuthFailures(req, 'login');
 
     const jti = crypto.randomUUID();
     const now = Date.now();
@@ -400,6 +415,7 @@ function handleAuthSetup(req: express.Request, res: express.Response): void {
     });
   } catch (err) {
     if (err instanceof Error && err.message === 'ALREADY_INITIALIZED') {
+      recordAuthFailure(req, 'setup');
       res.status(409).json({
         success: false,
         message: 'Admin account already initialized.',
@@ -418,6 +434,16 @@ function handleAuthSetup(req: express.Request, res: express.Response): void {
 function handleAuthLogin(req: express.Request, res: express.Response): void {
   if (!verifyCsrfForMutation(req, true)) {
     res.status(403).json({ success: false, message: 'Forbidden request origin', error: 'Forbidden request origin' });
+    return;
+  }
+  const loginRate = checkAuthRateLimit(req, 'login');
+  if (!loginRate.allowed) {
+    res.setHeader('Retry-After', String(loginRate.retryAfterSec));
+    res.status(429).json({
+      success: false,
+      message: 'Too many attempts. Please wait a moment and try again.',
+      error: 'Too many attempts. Please wait a moment and try again.',
+    });
     return;
   }
   if (!isAdminInitialized()) {
@@ -440,6 +466,7 @@ function handleAuthLogin(req: express.Request, res: express.Response): void {
 
   const admin = authenticateAdminByPassword(parsed.data.password);
   if (!admin) {
+    recordAuthFailure(req, 'login');
     res.status(401).json({
       success: false,
       message: 'Invalid admin password.',
@@ -447,6 +474,8 @@ function handleAuthLogin(req: express.Request, res: express.Response): void {
     });
     return;
   }
+
+  clearAuthFailures(req, 'login');
 
   const ttlMs = 12 * 60 * 60 * 1000;
   const jti = crypto.randomUUID();
@@ -494,11 +523,11 @@ function handleAuthLogout(req: express.Request, res: express.Response): void {
 app.get('/api/auth/status', handleAuthStatus);
 app.get('/api/admin/status', handleAuthStatus);
 
-app.post('/api/auth/setup', loginLimiter, handleAuthSetup);
-app.post('/api/admin/setup', loginLimiter, handleAuthSetup);
+app.post('/api/auth/setup', handleAuthSetup);
+app.post('/api/admin/setup', handleAuthSetup);
 
-app.post('/api/auth/login', loginLimiter, handleAuthLogin);
-app.post('/api/admin/login', loginLimiter, handleAuthLogin);
+app.post('/api/auth/login', handleAuthLogin);
+app.post('/api/admin/login', handleAuthLogin);
 
 app.post('/api/auth/logout', handleAuthLogout);
 app.post('/api/admin/logout', handleAuthLogout);

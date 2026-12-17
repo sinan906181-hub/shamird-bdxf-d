@@ -86,7 +86,6 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
   const [authChecking, setAuthChecking] = useState(true);
   const [initialized, setInitialized] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
 
   const subSegment = location.pathname.replace(/^\/admin\/?/, '').split('/')[0] || 'dashboard';
@@ -101,36 +100,43 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [bootstrap, setBootstrap] = useState<AdminBootstrapData | null>(null);
 
+  const sessionTokenRef = useRef<string | null>(null);
+  const bootstrapInFlightRef = useRef(false);
+  const pingInFlightRef = useRef(false);
   const lastActivityRef = useRef<number>(Date.now());
 
-  const authFetch = useCallback(
-    async (url: string, init: RequestInit = {}) => {
-      const headers = new Headers(init.headers);
-      headers.set('X-Requested-With', 'XMLHttpRequest');
-      if (sessionToken) {
-        headers.set('Authorization', `Bearer ${sessionToken}`);
-      }
-      const res = await fetch(url, {
-        ...init,
-        credentials: 'include',
-        headers,
-      });
-      if (res.status === 401) {
-        setAuthenticated(false);
-        setSessionToken(null);
-        setBootstrap(null);
-        setSessionMessage('Session expired or unauthorized. Please log in again.');
-      }
-      return res;
-    },
-    [sessionToken],
-  );
+  const authFetch = useCallback(async (url: string, init: RequestInit = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set('X-Requested-With', 'XMLHttpRequest');
+    const token = sessionTokenRef.current;
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    const res = await fetch(url, {
+      ...init,
+      credentials: 'include',
+      headers,
+    });
+    if (res.status === 401) {
+      sessionTokenRef.current = null;
+      setAuthenticated(false);
+      setBootstrap(null);
+      setSessionMessage('Session expired or unauthorized. Please log in again.');
+    }
+    return res;
+  }, []);
 
   const loadBootstrap = useCallback(async () => {
+    if (bootstrapInFlightRef.current) return;
+    bootstrapInFlightRef.current = true;
     try {
       const res = await authFetch('/api/admin/bootstrap', {
         headers: { Accept: 'application/json' },
       });
+      if (res.status === 429) {
+        setSessionMessage('Too many attempts. Please wait a moment and try again.');
+        return;
+      }
       const isJson = (res.headers.get('content-type') || '').includes('application/json');
       if (res.ok && isJson) {
         const data = (await res.json()) as AdminBootstrapData;
@@ -140,19 +146,27 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
       }
     } catch {
       setSessionMessage('Unable to connect to the server. Please try again.');
+    } finally {
+      bootstrapInFlightRef.current = false;
     }
   }, [authFetch]);
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+
     fetch('/api/admin/status', {
       credentials: 'include',
       headers: { Accept: 'application/json' },
+      signal: controller.signal,
     })
       .then(async (r) => {
+        if (r.status === 429) {
+          return { rateLimited: true as const };
+        }
         const isJson = (r.headers.get('content-type') || '').includes('application/json');
         if (!r.ok || !isJson) return null;
-        return (await r.json()) as { initialized?: boolean; authenticated?: boolean } | null;
+        return (await r.json()) as { initialized?: boolean; authenticated?: boolean };
       })
       .then((data) => {
         if (!active) return;
@@ -161,11 +175,16 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
           setSessionMessage('Unable to connect to the server. Please try again.');
           return;
         }
+        if ('rateLimited' in data) {
+          setAuthenticated(false);
+          setSessionMessage('Too many attempts. Please wait a moment and try again.');
+          return;
+        }
         setInitialized(Boolean(data.initialized));
         setAuthenticated(Boolean(data.authenticated));
       })
-      .catch(() => {
-        if (!active) return;
+      .catch((err) => {
+        if (!active || (err instanceof DOMException && err.name === 'AbortError')) return;
         setAuthenticated(false);
         setSessionMessage('Unable to connect to the server. Please try again.');
       })
@@ -175,6 +194,7 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, []);
 
@@ -191,8 +211,8 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
       } catch {
         // Ignore logout network issues
       }
+      sessionTokenRef.current = null;
       setAuthenticated(false);
-      setSessionToken(null);
       setBootstrap(null);
       setSessionMessage(reason || null);
       if (location.pathname !== '/admin') {
@@ -216,8 +236,13 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
     const timer = window.setInterval(() => {
       if (Date.now() - lastActivityRef.current > timeoutMs) {
         handleLogout('You were logged out due to session inactivity timeout.');
-      } else if (Date.now() - lastActivityRef.current < 5 * 60 * 1000) {
-        authFetch('/api/auth/ping', { method: 'POST' }).catch(() => {});
+      } else if (Date.now() - lastActivityRef.current < 5 * 60 * 1000 && !pingInFlightRef.current) {
+        pingInFlightRef.current = true;
+        authFetch('/api/admin/ping', { method: 'POST' })
+          .catch(() => {})
+          .finally(() => {
+            pingInFlightRef.current = false;
+          });
       }
     }, 60 * 1000);
 
@@ -228,7 +253,7 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
   }, [authenticated, bootstrap, authFetch, handleLogout]);
 
   const handleAuthenticated = (token: string, _user: AuthUser) => {
-    setSessionToken(token);
+    sessionTokenRef.current = token;
     setInitialized(true);
     setAuthenticated(true);
     setSessionMessage(null);

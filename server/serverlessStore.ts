@@ -487,9 +487,54 @@ export function verifyCsrfForMutation(req: VercelReq, allowJsonWithoutCustomHead
   return false;
 }
 
-export function checkRateLimit(req: VercelReq, prefix: string, max: number, windowMs: number): boolean {
+export function getClientIp(req: VercelReq): string {
+  const xReal = getHeaderString(req, 'x-real-ip').trim();
+  if (xReal) return xReal;
   const forwarded = getHeaderString(req, 'x-forwarded-for');
-  const ip = (forwarded.split(',')[0] || 'unknown').trim();
+  if (forwarded) return forwarded.split(',')[0].trim();
+  return 'unknown';
+}
+
+const AUTH_WINDOW_MS = 5 * 60 * 1000;
+const AUTH_MAX_FAILURES = 10;
+const authFailureBuckets = new Map<string, number[]>();
+
+export function checkAuthRateLimit(
+  req: VercelReq,
+  scope: 'login' | 'setup',
+): { allowed: boolean; retryAfterSec: number } {
+  const key = `${scope}:${getClientIp(req)}`;
+  const now = Date.now();
+  const cutoff = now - AUTH_WINDOW_MS;
+  const recent = (authFailureBuckets.get(key) || []).filter((ts) => ts > cutoff);
+  if (recent.length === 0) {
+    authFailureBuckets.delete(key);
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  authFailureBuckets.set(key, recent);
+  if (recent.length >= AUTH_MAX_FAILURES) {
+    const oldest = recent[0];
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + AUTH_WINDOW_MS - now) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+export function recordAuthFailure(req: VercelReq, scope: 'login' | 'setup'): void {
+  const key = `${scope}:${getClientIp(req)}`;
+  const now = Date.now();
+  const cutoff = now - AUTH_WINDOW_MS;
+  const recent = (authFailureBuckets.get(key) || []).filter((ts) => ts > cutoff);
+  recent.push(now);
+  authFailureBuckets.set(key, recent);
+}
+
+export function clearAuthFailures(req: VercelReq, scope: 'login' | 'setup'): void {
+  authFailureBuckets.delete(`${scope}:${getClientIp(req)}`);
+}
+
+export function checkRateLimit(req: VercelReq, prefix: string, max: number, windowMs: number): boolean {
+  const ip = getClientIp(req);
   const key = `${prefix}:${ip}`;
   const now = Date.now();
   const cutoff = now - windowMs;

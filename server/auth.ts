@@ -287,21 +287,75 @@ export function requireAdmin(req: AuthedRequest, res: Response, next: NextFuncti
   next();
 }
 
-// Simple sliding-window rate limiter
+export function getClientIp(req: Request): string {
+  const xReal = req.headers['x-real-ip'];
+  if (typeof xReal === 'string' && xReal.trim()) return xReal.trim();
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || 'unknown';
+}
+
+// Track failed auth attempts only (never lock out valid logins/setup checks)
+const AUTH_WINDOW_MS = 5 * 60 * 1000;
+const AUTH_MAX_FAILURES = 10;
+const authFailureBuckets = new Map<string, number[]>();
+
+export function checkAuthRateLimit(
+  req: Request,
+  scope: 'login' | 'setup',
+): { allowed: boolean; retryAfterSec: number } {
+  const key = `${scope}:${getClientIp(req)}`;
+  const now = Date.now();
+  const cutoff = now - AUTH_WINDOW_MS;
+  const recent = (authFailureBuckets.get(key) || []).filter((ts) => ts > cutoff);
+
+  if (recent.length === 0) {
+    authFailureBuckets.delete(key);
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  authFailureBuckets.set(key, recent);
+  if (recent.length >= AUTH_MAX_FAILURES) {
+    const oldest = recent[0];
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + AUTH_WINDOW_MS - now) / 1000));
+    return { allowed: false, retryAfterSec };
+  }
+
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+export function recordAuthFailure(req: Request, scope: 'login' | 'setup'): void {
+  const key = `${scope}:${getClientIp(req)}`;
+  const now = Date.now();
+  const cutoff = now - AUTH_WINDOW_MS;
+  const recent = (authFailureBuckets.get(key) || []).filter((ts) => ts > cutoff);
+  recent.push(now);
+  authFailureBuckets.set(key, recent);
+}
+
+export function clearAuthFailures(req: Request, scope: 'login' | 'setup'): void {
+  authFailureBuckets.delete(`${scope}:${getClientIp(req)}`);
+}
+
+// Simple sliding-window rate limiter for public endpoints
 const rateBuckets = new Map<string, number[]>();
 
 export function createRateLimiter(options: { windowMs: number; max: number; keyPrefix: string }) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const ip =
-      ((req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0] || req.ip || 'unknown').trim();
+    const ip = getClientIp(req);
     const key = `${options.keyPrefix}:${ip}`;
     const now = Date.now();
     const cutoff = now - options.windowMs;
     const timestamps = (rateBuckets.get(key) || []).filter((ts) => ts > cutoff);
 
     if (timestamps.length >= options.max) {
+      const oldest = timestamps[0] ?? now;
+      const retryAfterSec = Math.max(1, Math.ceil((oldest + options.windowMs - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
       res.status(429).json({
-        error: 'Too many requests. Please wait a few minutes and try again.',
+        error: 'Too many attempts. Please wait a moment and try again.',
       });
       return;
     }

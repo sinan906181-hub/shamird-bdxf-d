@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -21,10 +21,11 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
   const [submitting, setSubmitting] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const submitLockRef = useRef(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting || succeeded) return;
+    if (submitLockRef.current || submitting || succeeded) return;
     setError(null);
 
     if (!password.trim()) {
@@ -37,9 +38,12 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
       return;
     }
 
+    submitLockRef.current = true;
     setSubmitting(true);
+    let didSucceed = false;
+
     try {
-      const endpoint = initialized ? '/api/admin/login' : '/api/auth/setup';
+      const endpoint = initialized ? '/api/admin/login' : '/api/admin/setup';
       const res = await fetch(endpoint, {
         method: 'POST',
         credentials: 'include',
@@ -50,6 +54,11 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
         },
         body: JSON.stringify({ password }),
       });
+
+      if (res.status === 429) {
+        setError('Too many attempts. Please wait a moment and try again.');
+        return;
+      }
 
       const isJson = (res.headers.get('content-type') || '').includes('application/json');
       if (!isJson) {
@@ -78,11 +87,15 @@ export function AdminAuthScreen({ initialized, sessionMessage, onAuthenticated }
         return;
       }
 
+      didSucceed = true;
       setSucceeded(true);
       onAuthenticated(data.token, data.user);
     } catch {
       setError('Unable to connect to the server. Please try again.');
     } finally {
+      if (!didSucceed) {
+        submitLockRef.current = false;
+      }
       setSubmitting(false);
     }
   };

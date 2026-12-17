@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import type { MediaItem, Project } from '../src/types/portfolio.ts';
 import {
   authenticateAdminByPassword,
+  checkAuthRateLimit,
   checkRateLimit,
+  clearAuthFailures,
   clearSessionCookieHeader,
   cleanText,
   createInitialAdmin,
@@ -23,6 +25,7 @@ import {
   normalizeUrlFieldsForSettings,
   parseJsonBody,
   parseMultipartSingle,
+  recordAuthFailure,
   saveServerlessState,
   sendDirectEmailReplyViaSmtp,
   setSessionCookieHeader,
@@ -141,15 +144,18 @@ export async function handleAuthSetupEndpoint(req: VercelReq, res: VercelRes): P
     res.status(403).json({ success: false, message: 'Forbidden request origin', error: 'Forbidden request origin' });
     return;
   }
-  if (!checkRateLimit(req, 'setup', 10, 15 * 60 * 1000)) {
+  const setupRate = checkAuthRateLimit(req, 'setup');
+  if (!setupRate.allowed) {
+    res.setHeader('Retry-After', String(setupRate.retryAfterSec));
     res.status(429).json({
       success: false,
-      message: 'Too many requests. Please wait a few minutes and try again.',
-      error: 'Too many requests. Please wait a few minutes and try again.',
+      message: 'Too many attempts. Please wait a moment and try again.',
+      error: 'Too many attempts. Please wait a moment and try again.',
     });
     return;
   }
   if (isAdminInitialized()) {
+    recordAuthFailure(req, 'setup');
     res.status(409).json({
       success: false,
       message: 'Admin account is already initialized. Please sign in.',
@@ -168,9 +174,12 @@ export async function handleAuthSetupEndpoint(req: VercelReq, res: VercelRes): P
 
   try {
     const admin = createInitialAdmin(parsed.data.password);
+    clearAuthFailures(req, 'setup');
+    clearAuthFailures(req, 'login');
     issueAuthSession(req, res, admin, 7 * 24 * 60 * 60 * 1000, 201);
   } catch (err) {
     if (err instanceof Error && err.message === 'ALREADY_INITIALIZED') {
+      recordAuthFailure(req, 'setup');
       res.status(409).json({
         success: false,
         message: 'Admin account already initialized.',
@@ -197,11 +206,13 @@ export async function handleAdminLoginEndpoint(req: VercelReq, res: VercelRes): 
     res.status(403).json({ success: false, message: 'Forbidden request origin', error: 'Forbidden request origin' });
     return;
   }
-  if (!checkRateLimit(req, 'login', 15, 15 * 60 * 1000)) {
+  const loginRate = checkAuthRateLimit(req, 'login');
+  if (!loginRate.allowed) {
+    res.setHeader('Retry-After', String(loginRate.retryAfterSec));
     res.status(429).json({
       success: false,
-      message: 'Too many login attempts. Please wait a few minutes and try again.',
-      error: 'Too many login attempts. Please wait a few minutes and try again.',
+      message: 'Too many attempts. Please wait a moment and try again.',
+      error: 'Too many attempts. Please wait a moment and try again.',
     });
     return;
   }
@@ -227,6 +238,7 @@ export async function handleAdminLoginEndpoint(req: VercelReq, res: VercelRes): 
 
   const admin = authenticateAdminByPassword(parsed.data.password);
   if (!admin) {
+    recordAuthFailure(req, 'login');
     res.status(401).json({
       success: false,
       message: 'Invalid admin password.',
@@ -235,6 +247,7 @@ export async function handleAdminLoginEndpoint(req: VercelReq, res: VercelRes): 
     return;
   }
 
+  clearAuthFailures(req, 'login');
   issueAuthSession(req, res, admin, 12 * 60 * 60 * 1000, 200);
 }
 
