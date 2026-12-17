@@ -91,8 +91,11 @@ export function ProjectDetailPage({ data }: { data: PublicPortfolioData }) {
 
     if (!localMatch && slug) {
       setLoading(true);
-      fetch(`/api/projects/${encodeURIComponent(slug)}`)
-        .then((r) => (r.ok ? r.json() : null))
+      fetch(`/api/projects/${encodeURIComponent(slug)}`, { headers: { Accept: 'application/json' } })
+        .then((r) => {
+          const isJson = (r.headers.get('content-type') || '').includes('application/json');
+          return r.ok && isJson ? r.json() : null;
+        })
         .then((payload) => {
           setFetchedProject(payload?.project || null);
         })

@@ -9,6 +9,7 @@ export function useMotionCapabilities() {
   const [isFinePointer, setIsFinePointer] = useState(false);
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const mqReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const mqMobile = window.matchMedia('(max-width: 767px)');
     const mqFine = window.matchMedia('(pointer: fine) and (hover: hover)');
@@ -20,13 +21,13 @@ export function useMotionCapabilities() {
     };
     update();
 
-    mqReduced.addEventListener('change', update);
-    mqMobile.addEventListener('change', update);
-    mqFine.addEventListener('change', update);
+    mqReduced.addEventListener?.('change', update);
+    mqMobile.addEventListener?.('change', update);
+    mqFine.addEventListener?.('change', update);
     return () => {
-      mqReduced.removeEventListener('change', update);
-      mqMobile.removeEventListener('change', update);
-      mqFine.removeEventListener('change', update);
+      mqReduced.removeEventListener?.('change', update);
+      mqMobile.removeEventListener?.('change', update);
+      mqFine.removeEventListener?.('change', update);
     };
   }, []);
 

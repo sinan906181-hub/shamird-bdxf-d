@@ -100,6 +100,7 @@ function shiftHex(hex: string, amount: number): string {
 }
 
 export function applyAppearanceToDocument(appearance: AppearanceSettings): void {
+  if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const isDark = appearance.mode === 'dark';
 
@@ -154,6 +155,7 @@ export function applyAppearanceToDocument(appearance: AppearanceSettings): void 
 }
 
 export function applySeoToDocument(seo: SeoSettings, settings?: SiteSettings, override?: Partial<SeoSettings>): void {
+  if (typeof document === 'undefined') return;
   const title = override?.title?.trim() || seo.title || 'Shamir VK — Graphic Designer & Visual Creator';
   const description = override?.description?.trim() || seo.description;
   const ogTitle = override?.ogTitle?.trim() || seo.ogTitle || title;

@@ -1,13 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/**
- * Generates a clean, valid single-page PDF CV for Shamir VK when no custom CV has been uploaded yet.
- */
-export function ensureDefaultCvPdf(targetPath: string): void {
-  if (fs.existsSync(targetPath)) return;
-  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-
+export function buildDefaultCvPdfString(): string {
   const lines = [
     'SHAMIR VK',
     'Graphic Designer & Visual Creator',
@@ -49,6 +43,8 @@ export function ensureDefaultCvPdf(targetPath: string): void {
   });
   contentStream += 'ET\n';
 
+  const byteLen = (s: string) => new TextEncoder().encode(s).length;
+
   const objects: string[] = [];
   objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
   objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
@@ -56,7 +52,7 @@ export function ensureDefaultCvPdf(targetPath: string): void {
     '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
   );
   objects.push(
-    `4 0 obj\n<< /Length ${Buffer.byteLength(contentStream, 'utf8')} >>\nstream\n${contentStream}endstream\nendobj\n`,
+    `4 0 obj\n<< /Length ${byteLen(contentStream)} >>\nstream\n${contentStream}endstream\nendobj\n`,
   );
   objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
   objects.push('6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n');
@@ -64,16 +60,24 @@ export function ensureDefaultCvPdf(targetPath: string): void {
   let pdf = '%PDF-1.4\n';
   const offsets: number[] = [0];
   for (const obj of objects) {
-    offsets.push(Buffer.byteLength(pdf, 'utf8'));
+    offsets.push(byteLen(pdf));
     pdf += obj;
   }
-  const xrefStart = Buffer.byteLength(pdf, 'utf8');
+  const xrefStart = byteLen(pdf);
   pdf += `xref\n0 ${objects.length + 1}\n`;
   pdf += '0000000000 65535 f \n';
   for (let i = 1; i < offsets.length; i++) {
     pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
   }
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+  return pdf;
+}
 
-  fs.writeFileSync(targetPath, pdf, 'utf8');
+/**
+ * Generates a clean, valid single-page PDF CV for Shamir VK when no custom CV has been uploaded yet.
+ */
+export function ensureDefaultCvPdf(targetPath: string): void {
+  if (fs.existsSync(targetPath)) return;
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, buildDefaultCvPdfString(), 'utf8');
 }

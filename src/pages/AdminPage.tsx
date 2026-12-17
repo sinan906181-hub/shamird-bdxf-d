@@ -135,9 +135,18 @@ export function AdminPage({ onPublicDataChanged }: { onPublicDataChanged: () => 
   }, [authFetch]);
 
   useEffect(() => {
-    fetch('/api/auth/status', { credentials: 'include' })
-      .then((r) => r.json())
+    fetch('/api/auth/status', { credentials: 'include', headers: { Accept: 'application/json' } })
+      .then((r) => {
+        const isJson = (r.headers.get('content-type') || '').includes('application/json');
+        if (!r.ok || !isJson) return null;
+        return r.json();
+      })
       .then((data) => {
+        if (!data) {
+          setAuthenticated(false);
+          setSessionMessage('Admin backend API is not available on static hosting.');
+          return;
+        }
         setInitialized(Boolean(data.initialized));
         setAuthenticated(Boolean(data.authenticated));
       })

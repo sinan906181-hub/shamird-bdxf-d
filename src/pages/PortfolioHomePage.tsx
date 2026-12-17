@@ -49,32 +49,36 @@ import { isSafeDisplayUrl } from '../utils/appearance';
 
 const PROJECT_FILTER_CATEGORIES = ['All', 'Branding', 'Poster', 'Logo', 'Video', 'Motion', 'Print', 'UI', 'Other'] as const;
 
+let introPlayedOnCurrentLoad = false;
+
 export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
   const { settings, projects, services, skills } = data;
   const { reducedMotion, isMobile, isFinePointer } = useMotionCapabilities();
 
-  const [isRepeatVisit] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('svk_intro_seen') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const [showIntro, setShowIntro] = useState(true);
-  const [introRevealing, setIntroRevealing] = useState(false);
+  const [isRepeatVisit] = useState<boolean>(() => introPlayedOnCurrentLoad);
+  const [showIntro, setShowIntro] = useState<boolean>(() => !introPlayedOnCurrentLoad);
+  const [introRevealing, setIntroRevealing] = useState<boolean>(() => introPlayedOnCurrentLoad);
 
   const handleIntroTransitionStart = useCallback(() => {
     setIntroRevealing(true);
   }, []);
 
   const handleIntroComplete = useCallback(() => {
+    introPlayedOnCurrentLoad = true;
+    setIntroRevealing(true);
     setShowIntro(false);
-    try {
-      sessionStorage.setItem('svk_intro_seen', '1');
-    } catch {
-      // Ignore storage failures
-    }
   }, []);
+
+  // Hard safety net: homepage is guaranteed visible even if intro timers/animations fail
+  useEffect(() => {
+    if (!showIntro || typeof window === 'undefined') return;
+    const failsafe = window.setTimeout(() => {
+      introPlayedOnCurrentLoad = true;
+      setIntroRevealing(true);
+      setShowIntro(false);
+    }, 3800);
+    return () => window.clearTimeout(failsafe);
+  }, [showIntro]);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedSkillCategory, setSelectedSkillCategory] = useState<string>('All');
@@ -193,7 +197,8 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
           website: honeypot,
         }),
       });
-      const payload = await res.json();
+      const isJson = (res.headers.get('content-type') || '').includes('application/json');
+      const payload = isJson ? ((await res.json()) as { error?: string; message?: string }) : {};
       if (!res.ok) {
         setContactError(payload.error || 'Could not send message. Please check your details.');
       } else {
@@ -223,6 +228,8 @@ export function PortfolioHomePage({ data }: { data: PublicPortfolioData }) {
       {showIntro && (
         <CinematicIntro
           heroImage={settings.heroImage}
+          heroHeading={settings.heroHeading}
+          tagline={settings.tagline}
           isMobile={isMobile}
           reducedMotion={reducedMotion}
           isRepeatVisit={isRepeatVisit}
